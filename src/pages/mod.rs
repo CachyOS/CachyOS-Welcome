@@ -145,11 +145,15 @@ fn create_utilities_section(builder: &Builder) -> gtk::Box {
 
     if Path::new("/usr/bin/nmcli").exists() {
         let dnsserver_btn = create_gtk_button!("dnsserver-title");
-        dnsserver_btn.connect_clicked(glib::clone!(@weak builder => move |_| {
-            let name = "dnsConnectionsBrowser";
-            let stack: gtk::Stack = builder.object("stack").unwrap();
-            stack.set_visible_child_name(&format!("{name}page"));
-        }));
+        dnsserver_btn.connect_clicked(glib::clone!(
+            #[weak]
+            builder,
+            move |_| {
+                let name = "dnsConnectionsBrowser";
+                let stack: gtk::Stack = builder.object("stack").unwrap();
+                stack.set_visible_child_name(&format!("{name}page"));
+            }
+        ));
         let row_to_add =
             if install_vram_management_btn.is_some() { &button_box_t } else { &button_box_s };
         row_to_add.pack_end(&dnsserver_btn, true, true, 2);
@@ -282,11 +286,15 @@ fn create_child_viewport<T: IsA<gtk::Widget>>(child: &T, builder: &Builder, chil
     back_btn.set_image(Some(&image));
     back_btn.set_widget_name("home");
 
-    back_btn.connect_clicked(glib::clone!(@weak builder => move |button| {
-        let name = button.widget_name();
-        let stack: gtk::Stack = builder.object("stack").unwrap();
-        stack.set_visible_child_name(&format!("{name}page"));
-    }));
+    back_btn.connect_clicked(glib::clone!(
+        #[weak]
+        builder,
+        move |button| {
+            let name = button.widget_name();
+            let stack: gtk::Stack = builder.object("stack").unwrap();
+            stack.set_visible_child_name(&format!("{name}page"));
+        }
+    ));
 
     let grid = gtk::Grid::new();
     grid.set_hexpand(true);

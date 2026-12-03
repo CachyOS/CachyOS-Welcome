@@ -18,7 +18,7 @@ subprocess = "1.2"
 i18n-embed = { version = "0.16", features = ["fluent-system", "desktop-requester"] }
 i18n-embed-fl = "0.10"
 rust-embed = { version = "8", features = ["debug-embed", "include-exclude"] }
-gtk = { version = "0.18", default-features = false }
+gtk = { version = "0.19", default-features = false }
 gio = { version = "0.22", default-features = false }
 gdk-pixbuf = "0.22"
 glib = { default-features = false, version = "0.22" }
@@ -34,14 +34,14 @@ tracing-appender = "0.2"
 which = { version = "8.0", features = ["tracing"] }
 
 anyhow = { version = "1", default-features = false, features = ["std"] }
-tokio = { version = "1.53", features = ["macros", "sync", "rt-multi-thread"] }
-zbus = { version = "5", features = ["tokio"], default-features = false }
-zbus_systemd = { version = "0.26100.0", features = ["systemd1"], default-features = false }
+tokio = { version = "1.54", features = ["macros", "sync", "rt-multi-thread"] }
+zbus = { version = "6", features = ["tokio"], default-features = false }
+zbus_systemd = { version = "0.26201.0", features = ["systemd1"], default-features = false }
 clap = { features = ["derive"], version = "4" }
 async-channel = "2"
 colored = "3"
 tempfile = "3.27"
-hickory-resolver = { version = "0.26.1", default-features = false, features = [
+hickory-resolver = { version = "0.26.4", default-features = false, features = [
     "tokio",
     "tls-aws-lc-rs",
     "https-aws-lc-rs",
@@ -54,7 +54,7 @@ hickory-resolver = { version = "0.26.1", default-features = false, features = [
 [build-dependencies]
 anyhow = "1"
 reqwest = { version = "0.13", features = ["blocking"] }
-quick-xml = "0.41"
+quick-xml = "0.42"
 
 [profile.release]
 strip = "symbols"

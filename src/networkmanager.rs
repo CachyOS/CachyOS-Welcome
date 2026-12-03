@@ -4,10 +4,9 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use tokio::runtime::Runtime;
-use zbus::Connection;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
+use zbus::{Connection, OwnedObjectPath, OwnedVariant, Variant};
 
-type Settings = HashMap<String, HashMap<String, OwnedValue>>;
+type Settings = HashMap<String, HashMap<String, OwnedVariant>>;
 
 #[zbus::proxy(
     interface = "org.freedesktop.NetworkManager.Settings",
@@ -110,7 +109,7 @@ pub fn modify_connection_dns(conn_name: &str, mods: &DnsMods) -> Result<ApplySta
             .with_context(|| format!("Network connection '{conn_name}' not found"))?;
 
         let connection_proxy =
-            SettingsConnectionProxy::builder(&conn).path(conn_path.clone())?.build().await?;
+            SettingsConnectionProxy::builder(&conn).path(&conn_path).build().await?;
 
         // Update replaces the whole connection, so patch the fetched map in place.
         apply_dns_patches(&mut current, mods);
@@ -135,7 +134,7 @@ async fn find_connection_by_name(
     name: &str,
 ) -> Result<Option<(OwnedObjectPath, Settings)>> {
     for path in settings.list_connections().await? {
-        let proxy = SettingsConnectionProxy::builder(conn).path(&path)?.build().await?;
+        let proxy = SettingsConnectionProxy::builder(conn).path(&path).build().await?;
         let Ok(cfg) = proxy.get_settings().await else {
             continue;
         };
@@ -147,8 +146,8 @@ async fn find_connection_by_name(
     Ok(None)
 }
 
-fn set(settings: &mut Settings, group: &str, key: &str, val: Value<'static>) {
-    let owned_val = OwnedValue::try_from(val).expect("failed conversion to OwnedValue");
+fn set(settings: &mut Settings, group: &str, key: &str, val: Variant<'static>) {
+    let owned_val = OwnedVariant::try_from(val).expect("failed conversion to OwnedVariant");
     settings.entry(group.to_owned()).or_default().insert(key.to_owned(), owned_val);
 }
 
@@ -176,13 +175,13 @@ fn patch_family(
     if let Some(dns) = dns {
         // drop legacy binary key
         settings.entry(family.to_owned()).or_default().remove("dns");
-        set(settings, family, "dns-data", Value::from(dns.clone()));
+        set(settings, family, "dns-data", Variant::from(dns.clone()));
     }
     if let Some(priority) = priority {
-        set(settings, family, "dns-priority", Value::from(priority));
+        set(settings, family, "dns-priority", Variant::from(priority));
     }
     if let Some(ignore) = ignore_auto {
-        set(settings, family, "ignore-auto-dns", Value::from(ignore));
+        set(settings, family, "ignore-auto-dns", Variant::from(ignore));
     }
 }
 
@@ -203,7 +202,7 @@ fn apply_dns_patches(settings: &mut Settings, mods: &DnsMods) {
         mods.ipv6_ignore_auto_dns,
     );
     if let Some(dot) = mods.dns_over_tls {
-        set(settings, "connection", "dns-over-tls", Value::from(dot as i32));
+        set(settings, "connection", "dns-over-tls", Variant::from(dot as i32));
     }
 }
 
@@ -216,12 +215,12 @@ async fn reapply_active(
     let nm = NetworkManagerProxy::new(conn).await?;
     let mut applied = false;
     for active_path in nm.active_connections().await? {
-        let active = ActiveConnectionProxy::builder(conn).path(&active_path)?.build().await?;
+        let active = ActiveConnectionProxy::builder(conn).path(active_path).build().await?;
         if active.connection_path().await.ok().as_deref() != Some(&**conn_path) {
             continue;
         }
         for device_path in active.devices().await? {
-            let device = DeviceProxy::builder(conn).path(&device_path)?.build().await?;
+            let device = DeviceProxy::builder(conn).path(device_path).build().await?;
             device.reapply(dict, 0, 0).await?;
             applied = true;
         }
@@ -232,10 +231,10 @@ async fn reapply_active(
 #[cfg(test)]
 mod test {
     use super::*;
-    use zbus::zvariant::{Array, Value};
+    use zbus::Array;
 
-    fn ov(val: Value<'static>) -> OwnedValue {
-        OwnedValue::try_from(val).unwrap()
+    fn ov(val: Variant<'static>) -> OwnedVariant {
+        OwnedVariant::try_from(val).unwrap()
     }
 
     fn wifi_settings() -> Settings {
@@ -244,7 +243,7 @@ mod test {
         connection.insert("type".to_owned(), ov("802-11-wireless".into()));
         let mut ipv4 = HashMap::new();
         ipv4.insert("method".to_owned(), ov("auto".into()));
-        ipv4.insert("dns".to_owned(), ov(Value::from(Array::from(&[1u32, 1u32][..]))));
+        ipv4.insert("dns".to_owned(), ov(Variant::from(Array::from(&[1u32, 1u32][..]))));
         let mut map = HashMap::new();
         map.insert("connection".to_owned(), connection);
         map.insert("ipv4".to_owned(), ipv4);

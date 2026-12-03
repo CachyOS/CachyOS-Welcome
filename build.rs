@@ -68,7 +68,7 @@ fn gen_release_page() -> anyhow::Result<()> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(quick_xml::events::Event::Start(ref e)) => {
-                let name = String::from_utf8_lossy(e.name().as_ref()).to_string();
+                let name = e.name().as_ref().to_string();
                 if name == "item" {
                     in_item = true;
                     title.clear();
@@ -80,7 +80,7 @@ fn gen_release_page() -> anyhow::Result<()> {
                 }
             },
             Ok(quick_xml::events::Event::Text(ref e)) if in_item => {
-                let text = String::from_utf8_lossy(e.as_ref()).to_string();
+                let text = e.as_ref().to_string();
                 match current_tag.as_str() {
                     "title" => title = text,
                     "link" => link = text,
@@ -90,7 +90,7 @@ fn gen_release_page() -> anyhow::Result<()> {
                 }
             },
             Ok(quick_xml::events::Event::End(ref e)) => {
-                let name = String::from_utf8_lossy(e.name().as_ref()).to_string();
+                let name = e.name().as_ref().to_string();
                 if name == "item" {
                     if title.to_lowercase().contains("release") {
                         found = true;
