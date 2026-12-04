@@ -260,22 +260,20 @@ impl HelloWindow {
         let logo = Pixbuf::from_file(logo_path).unwrap();
 
         let dialog = gtk::AboutDialog::builder()
-        .transient_for(&self.window)
-        .modal(true)
-        .program_name(GString::from_string_unchecked(crate::fl!("about-dialog-title")))
-        .comments(GString::from_string_unchecked(crate::fl!("about-dialog-comments")))
-        .version(VERSION)
-        .logo(&logo)
-        .authors(vec![
-            "Vladislav Nepogodin".to_owned(),
-        ])
-        // Translators: Replace "translator-credits" with your names. Put a comma between.
-        .translator_credits("translator-credits")
-        .copyright("2021-2026 CachyOS team")
-        .license_type(gtk::License::Gpl30)
-        .website("https://github.com/cachyos/cachyos-welcome")
-        .website_label("GitHub")
-        .build();
+            .transient_for(&self.window)
+            .modal(true)
+            .program_name(GString::from_string_unchecked(crate::fl!("about-dialog-title")))
+            .comments(GString::from_string_unchecked(crate::fl!("about-dialog-comments")))
+            .version(VERSION)
+            .logo(&logo)
+            .authors(vec!["Vladislav Nepogodin".to_owned()])
+            // Translators: Replace "translator-credits" with your names. Put a comma between.
+            .translator_credits("translator-credits")
+            .copyright("2021-2026 CachyOS team")
+            .license_type(gtk::License::Gpl30)
+            .website("https://github.com/cachyos/cachyos-welcome")
+            .website_label("GitHub")
+            .build();
 
         dialog.run();
         dialog.hide();
