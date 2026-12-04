@@ -46,19 +46,18 @@ impl SystemdUnitManager {
 
     /// Checks if units are enabled in System scope
     fn system_enabled(&self, units_str: &str) -> bool {
-        units_str.split_whitespace().all(|unit| self.system_units.contains(&unit.to_string()))
+        units_str.split_whitespace().all(|unit| self.system_units.iter().any(|u| u == unit))
     }
 
     /// Checks if units are enabled in User scope
     fn user_enabled(&self, units_str: &str) -> bool {
-        units_str.split_whitespace().all(|unit| self.user_units.contains(&unit.to_string()))
+        units_str.split_whitespace().all(|unit| self.user_units.iter().any(|u| u == unit))
     }
 
     /// Checks if any units enabled
     fn any_enabled(&self, units_str: &str) -> bool {
         units_str.split_whitespace().all(|unit| {
-            self.system_units.contains(&unit.to_string())
-                || self.user_units.contains(&unit.to_string())
+            self.system_units.iter().any(|u| u == unit) || self.user_units.iter().any(|u| u == unit)
         })
     }
 }
