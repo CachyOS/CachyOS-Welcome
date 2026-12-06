@@ -40,6 +40,7 @@ custom-dns-invalid = Пожалуйста, введите хотя бы один
 custom-dns-invalid-hostname = Неверное имя хоста DoT
 custom-dns-doh-url = URL DoH (для DNS через HTTPS):
 custom-dns-doh-url-required = Пожалуйста, введите корректный URL DoH, начинающийся с https://
+custom-dns-example = например, {$example}
 dns-check-hint = После применения проверьте вашего DNS-провайдера на {$dnscheck_url}
 dns-server-changed = DNS-сервер был успешно изменен!
 dns-server-failed = Не удалось настроить DNS-сервер!
