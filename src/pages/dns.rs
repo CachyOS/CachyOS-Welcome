@@ -215,31 +215,38 @@ fn create_connections_section() -> gtk::Box {
     let custom_ipv4_label = gtk::Label::new(None);
     custom_ipv4_label.set_text(&fl!("custom-dns-ip", version = "IPv4"));
     let custom_ipv4_entry = gtk::Entry::new();
-    custom_ipv4_entry.set_placeholder_text(Some("e.g. 1.1.1.1,1.0.0.1"));
+    custom_ipv4_entry
+        .set_placeholder_text(Some(&fl!("custom-dns-example", example = "1.1.1.1,1.0.0.1")));
     custom_ipv4_entry.set_widget_name("custom-dns-ipv4");
 
     let custom_ipv6_label = gtk::Label::new(None);
     custom_ipv6_label.set_text(&fl!("custom-dns-ip", version = "IPv6"));
     let custom_ipv6_entry = gtk::Entry::new();
-    custom_ipv6_entry.set_placeholder_text(Some("e.g. 2606:4700:4700::1111"));
+    custom_ipv6_entry
+        .set_placeholder_text(Some(&fl!("custom-dns-example", example = "2606:4700:4700::1111")));
     custom_ipv6_entry.set_widget_name("custom-dns-ipv6");
 
     let custom_dot_label = gtk::Label::new(None);
     custom_dot_label.set_text(&fl!("custom-dns-dot-hostname"));
     let custom_dot_entry = gtk::Entry::new();
-    custom_dot_entry.set_placeholder_text(Some("e.g. dns.example.com"));
+    custom_dot_entry
+        .set_placeholder_text(Some(&fl!("custom-dns-example", example = "dns.example.com")));
     custom_dot_entry.set_widget_name("custom-dns-dot-hostname");
 
     let custom_doh_label = gtk::Label::new(None);
     custom_doh_label.set_text(&fl!("custom-dns-doh-url"));
     let custom_doh_entry = gtk::Entry::new();
-    custom_doh_entry.set_placeholder_text(Some("e.g. https://dns.example.com/dns-query"));
+    custom_doh_entry.set_placeholder_text(Some(&fl!(
+        "custom-dns-example",
+        example = "https://dns.example.com/dns-query"
+    )));
     custom_doh_entry.set_widget_name("custom-dns-doh-url");
 
     let custom_doq_label = gtk::Label::new(None);
     custom_doq_label.set_text(&fl!("custom-dns-doq-endpoint"));
     let custom_doq_entry = gtk::Entry::new();
-    custom_doq_entry.set_placeholder_text(Some("e.g. quic:dns.example.com"));
+    custom_doq_entry
+        .set_placeholder_text(Some(&fl!("custom-dns-example", example = "quic:dns.example.com")));
     custom_doq_entry.set_widget_name("custom-dns-doq-endpoint");
 
     custom_ipv4_box.pack_start(&custom_ipv4_label, true, true, 2);
