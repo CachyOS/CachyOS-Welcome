@@ -743,11 +743,15 @@ pub fn create_connections_page(builder: &Builder) {
     back_btn.set_image(Some(&image));
     back_btn.set_widget_name("tweaksBrowser");
 
-    back_btn.connect_clicked(glib::clone!(@weak builder => move |button| {
-        let name = button.widget_name();
-        let stack: gtk::Stack = builder.object("stack").unwrap();
-        stack.set_visible_child_name(&format!("{name}page"));
-    }));
+    back_btn.connect_clicked(glib::clone!(
+        #[weak]
+        builder,
+        move |button| {
+            let name = button.widget_name();
+            let stack: gtk::Stack = builder.object("stack").unwrap();
+            stack.set_visible_child_name(&format!("{name}page"));
+        }
+    ));
 
     let connections_section_box = create_connections_section();
 

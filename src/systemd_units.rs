@@ -3,7 +3,6 @@ use std::sync::{LazyLock, Mutex};
 use tokio::runtime::Runtime;
 use tracing::error;
 use zbus::proxy::MethodFlags;
-use zbus::zvariant;
 
 /// Whether to operate on the system-wide or per-user systemd instance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -146,8 +145,8 @@ async fn call_unit_method(
     manager: &zbus_systemd::systemd1::ManagerProxy<'_>,
     method: &str,
     unit: &str,
-) -> zbus::Result<Option<zvariant::OwnedObjectPath>> {
-    let flags = MethodFlags::AllowInteractiveAuth.into();
+) -> zbus::Result<Option<zbus::OwnedObjectPath>> {
+    let flags = MethodFlags::ALLOW_INTERACTIVE_AUTH;
     manager
         .inner()
         .call_with_flags(method, flags, &(unit.to_string(), REPLACE_MODE.to_string()))
@@ -161,7 +160,7 @@ pub fn systemd_enable(units: &[&str], scope: Scope, force: bool) -> anyhow::Resu
         let conn = connection_for_scope(scope).await?;
         let manager = zbus_systemd::systemd1::ManagerProxy::new(&conn).await?;
         let files: Vec<String> = units.iter().map(std::string::ToString::to_string).collect();
-        let flags = MethodFlags::AllowInteractiveAuth.into();
+        let flags = MethodFlags::ALLOW_INTERACTIVE_AUTH;
         #[allow(clippy::type_complexity)]
         let _: Option<(bool, Vec<(String, String, String)>)> = manager
             .inner()
@@ -185,7 +184,7 @@ pub fn systemd_disable(units: &[&str], scope: Scope) -> anyhow::Result<()> {
             let _ = call_unit_method(&manager, "StopUnit", unit).await;
         }
         let files: Vec<String> = units.iter().map(std::string::ToString::to_string).collect();
-        let flags = MethodFlags::AllowInteractiveAuth.into();
+        let flags = MethodFlags::ALLOW_INTERACTIVE_AUTH;
         let _: Option<Vec<(String, String, String)>> =
             manager.inner().call_with_flags("DisableUnitFiles", flags, &(files, false)).await?;
         Ok(())
@@ -222,7 +221,7 @@ pub fn systemd_is_active(unit: &str, scope: Scope) -> anyhow::Result<bool> {
         let manager = zbus_systemd::systemd1::ManagerProxy::new(&conn).await?;
         let path = manager.get_unit(unit.to_string()).await?;
         let unit_proxy =
-            zbus_systemd::systemd1::UnitProxy::builder(&conn).path(path)?.build().await?;
+            zbus_systemd::systemd1::UnitProxy::builder(&conn).path(path).build().await?;
         Ok(unit_proxy.active_state().await? == "active")
     })
 }
