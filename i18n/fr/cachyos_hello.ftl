@@ -82,7 +82,7 @@ install-winboat-title = Installer Winboat
 install-vram-management-title = Installer la gestion VRAM
 install-vram-management-tooltip = Prioriser la mémoire vidéo (VRAM) pour l'application au premier plan afin d'éviter que le pilote GPU ne déverse les tampons dans la mémoire système (GTT).
 setup-eac-title = Configurer Easy Anti-Cheat
-setup-eac-tooltip = Configurer le Secure Boot et le noyau EAC pour les jeux qui utilisent Easy Anti-Cheat. Mettez d'abord le micrologiciel (firmware) en mode configuration, sauf si vous utilisez déjà le Démarrage sécurisé avec sbctl.
+setup-eac-tooltip = Configurer le démarrage sécurisé et le noyau EAC pour les jeux qui utilisent Easy Anti-Cheat. Mettez d'abord le micrologiciel (firmware) en mode configuration, sauf si vous utilisez déjà le démarrage sécurisé avec sbctl.
 
 # Page principale (boutons)
 button-about-tooltip = À propos
