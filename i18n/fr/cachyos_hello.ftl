@@ -1,4 +1,4 @@
-# Boite de dialogue : À propos
+# Boîte de dialogue : À propos
 about-dialog-title = CachyOS Hello
 about-dialog-comments = Écran de bienvenue pour CachyOS
 
@@ -80,7 +80,9 @@ show-kwinw-debug-title = Afficher la fenêtre de débogage de kwin(Wayland)
 install-gaming-title = Installer les paquets de jeux
 install-winboat-title = Installer Winboat
 install-vram-management-title = Installer la gestion VRAM
-install-vram-management-tooltip = Prioriser la mémoire vidéo (VRAM) pour l'application au premier plan afin d'éviter que le pilote GPU ne déverser les tampons dans la mémoire système (GTT).
+install-vram-management-tooltip = Prioriser la mémoire vidéo (VRAM) pour l'application au premier plan afin d'éviter que le pilote GPU ne déverse les tampons dans la mémoire système (GTT).
+setup-eac-title = Configurer Easy Anti-Cheat
+setup-eac-tooltip = Configurer le Secure Boot et le noyau EAC pour les jeux qui utilisent Easy Anti-Cheat. Mettez d'abord le micrologiciel (firmware) en mode configuration, sauf si vous utilisez déjà le Démarrage sécurisé avec sbctl.
 
 # Page principale (boutons)
 button-about-tooltip = À propos
@@ -106,10 +108,10 @@ calamares-install-type = Type d'installation Calamares
 
 # Page principale (corps)
 offline-error = Impossible de démarrer l'installation en ligne ! Pas de connexion internet
-unsupported-hw-warning = Vous tentez d'installer sur du matériel non supporté par l\'ISO actuelle, votre installation ne sera pas éligible à de l\'assistance
-desktop-on-handheld-error = Vous tentez d\'installer l\'édition Desktop sur un appareil portable. Veuillez utiliser l\'édition Handheld pour une prise en charge correcte de ce matériel
+unsupported-hw-warning = Vous tentez d'installer sur du matériel non supporté par l'ISO actuelle, votre installation ne sera pas éligible à de l'assistance
+desktop-on-handheld-error = Vous tentez d'installer l'édition Desktop sur un appareil portable. Veuillez utiliser l'édition Handheld pour une prise en charge correcte de ce matériel
 outdated-version-warning = Vous utilisez une ancienne version de l'ISO de CachyOS, veuillez utiliser la dernière version pour vos installations
-testing-iso-warning = Vous utilisez une ISO de test, les ISOs de test ne sont pas considérées comme stables ni prêtes à l'emploi.
+testing-iso-warning = Vous utilisez une ISO de test, les ISO de test ne sont pas considérées comme stables ni prêtes à l'emploi.
 tweaksbrowser-label = Applications/Modifications
 appbrowser-label = Installer des Applications
 troubleshooting-label = Dépannage
@@ -118,4 +120,4 @@ welcome-title = Bienvenue sur CachyOS !
 welcome-body =
     Merci de rejoindre notre communauté !
 
-    Nous, les développeurs de CachyOS, espérons que vous aimerez autant CachyOS que nous avons aimé le développer. Les liens ci-dessous vous aiderons à prendre en main votre nouveau système d\'exploitation. Profitez donc de l\'expérience, et n'hésitez pas à nous envoyer vos retours.
+    Nous, les développeurs de CachyOS, espérons que vous aimerez autant CachyOS que nous avons aimé le développer. Les liens ci-dessous vous aideront à prendre en main votre nouveau système d'exploitation. Profitez donc de l'expérience, et n'hésitez pas à nous envoyer vos retours.
