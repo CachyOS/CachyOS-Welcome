@@ -190,6 +190,10 @@ pub fn has_intel_or_amd_gpu() -> bool {
 }
 
 /// Returns true if `eac-setup` is installed and the system was booted in UEFI mode.
+pub fn is_intel_cpu() -> bool {
+    fs::read_to_string("/proc/cpuinfo").is_ok_and(|info| info.contains("GenuineIntel"))
+}
+
 pub fn is_eac_setup_available() -> bool {
     Path::new("/usr/bin/eac-setup").exists() && Path::new("/sys/firmware/efi").exists()
 }
