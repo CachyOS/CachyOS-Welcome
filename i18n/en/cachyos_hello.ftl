@@ -66,6 +66,7 @@ tweak-oomd-tooltip = Proactively kill processes during low memory to prevent fre
 tweak-bpftune-tooltip = Automatically tune system network
 tweak-bluetooth-tooltip = Enable support for Bluetooth wireless devices (mice, audio, etc.)
 tweak-ananicycpp-tooltip = Auto-adjust process priorities for better system responsiveness
+tweak-thermald-tooltip = Manage heat and power limits on Intel laptops (can be faster under long loads, but hotter)
 tweak-cachyupdate-tooltip = Update notifier in tray
 
 # Tweaks page (fixes)

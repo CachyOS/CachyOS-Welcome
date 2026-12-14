@@ -72,6 +72,12 @@ pub(crate) fn create_options_section() -> gtk::Box {
     box_collection.pack_start(&ananicy_cpp_btn, true, false, 2);
     box_collection.pack_start(&cachy_update_btn, true, false, 2);
     box_collection_s.pack_start(&bluetooth_btn, true, false, 2);
+    // thermald only supports Intel CPUs
+    if utils::is_intel_cpu() {
+        let thermald_btn = create_tweak_checkbox!("Thermald", TweakName::Thermald);
+        thermald_btn.set_tooltip_text(Some(&fl!("tweak-thermald-tooltip")));
+        box_collection_s.pack_start(&thermald_btn, true, false, 2);
+    }
     box_collection.set_halign(gtk::Align::Fill);
     box_collection_s.set_halign(gtk::Align::Fill);
     topbox.pack_end(&box_collection_s, true, false, 1);

@@ -44,6 +44,7 @@ tweak-oomd-tooltip = Döda processer proaktivt vid lågt minne för att förhind
 tweak-bpftune-tooltip = Ställ in systemnätverket automatiskt
 tweak-bluetooth-tooltip = Aktivera stöd för trådlösa Bluetooth-enheter (möss, ljud, etc.)
 tweak-ananicycpp-tooltip = Justera processprioriteter automatiskt för bättre systemrespons
+tweak-thermald-tooltip = Hantera värme och effektgränser på bärbara Intel-datorer (kan bli snabbare vid lång belastning, men varmare)
 tweak-cachyupdate-tooltip = Uppdateringsnotifierare i systemfältet
 
 # Tweaks page (fixes)
