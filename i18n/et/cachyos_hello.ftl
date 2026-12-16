@@ -90,3 +90,34 @@ welcome-body =
     Täname, et liitusite meie kogukonnaga!
 
     Meie, CachyOS-i arendajad, loodame, et teile meeldib CachyOS-i kasutamine sama palju kui meile selle ehitamine. Allolevad lingid aitavad teil oma uue operatsioonisüsteemiga alustada. Nii et nautige kogemust ja ärge kartke meile oma tagasisidet saata.
+
+winboat-package-installed = Winboati paketid on juba paigaldatud!
+vram-management-package-installed = VRAM-i halduse paketid on juba paigaldatud!
+troubleshooting = Tõrkeotsing
+dns-type-label = DNS-i tüüp:
+dns-type-tooltip = Vali, kuidas DNS-päringuid edastatakse. Krüpteeritud tüübid (DoT/DoH/DoQ) nõuavad serveri tuge; DoH ja DoQ paigaldavad ja kasutavad blocky kohalikku puhverserverit.
+dns-type-plain = Tavaline (krüpteerimata)
+dns-type-dot = DNS over TLS (DoT)
+dns-type-doh = DNS over HTTPS (DoH)
+dns-type-doq = DNS over QUIC (DoQ)
+blocky-install-failed = Blocky paigaldamine {$mode} toe jaoks ebaõnnestus!
+custom-dns = Kohandatud
+dhcp-automatic = DHCP (automaatne)
+custom-dns-ip = {$version} aadressid (komadega eraldatud):
+custom-dns-dot-hostname = DoT-i hostinimi (valikuline):
+custom-dns-invalid = Sisesta vähemalt üks IPv4 või IPv6 aadress
+custom-dns-invalid-hostname = Vigane DoT-i hostinimi
+custom-dns-doh-url = DoH URL (DNS over HTTPS jaoks):
+custom-dns-doh-url-required = Sisesta kehtiv DoH URL, mis algab https://
+custom-dns-doq-endpoint = DoQ lõpp-punkt (DNS over QUIC jaoks):
+custom-dns-doq-endpoint-required = Sisesta kehtiv DoQ lõpp-punkt, mis algab quic: või quic://
+dns-server-pending = DNS-server on salvestatud. Muudatuse jõustumiseks ühenda võrk uuesti (või lülita see välja ja sisse).
+winboat-install-failed = Winboati paigaldamine ebaõnnestus!
+tweak-psd-low-memory-warning = Sinu süsteemil on ainult {$ram} GB muutmälu. Profile-sync-daemon hoiab brauseriprofiile kaustas {$path}, mis on vaikimisi piiratud 10%-ga muutmälust. Kui see täitub, ei pruugi rakendused käivituda. Kas lubada see ikkagi?
+tweak-cachyupdate-tooltip = Uuendusteadete ikoon süsteemisalves
+install-winboat-title = Paigalda Winboat
+install-vram-management-title = Paigalda VRAM-i haldus
+install-vram-management-tooltip = Sea esiplaanil oleva rakenduse VRAM esikohale, et GPU draiver väldiks puhvrite lekkimist süsteemi muutmällu (GTT).
+setup-eac-title = Seadista Easy Anti-Cheat
+setup-eac-tooltip = Seadista Secure Boot ja EAC tuum mängudele, mis kasutavad Easy Anti-Cheati. Pane püsivara esmalt Setup Mode'i, välja arvatud juhul, kui kasutad juba Secure Booti koos sbctl-iga.
+troubleshooting-label = Tõrkeotsing
