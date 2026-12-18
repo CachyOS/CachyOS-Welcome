@@ -50,6 +50,7 @@ custom-dns-doh-url = DoH URL (for DNS over HTTPS):
 custom-dns-doh-url-required = Please enter a valid DoH URL starting with https://
 custom-dns-doq-endpoint = DoQ endpoint (for DNS over QUIC):
 custom-dns-doq-endpoint-required = Please enter a valid DoQ endpoint starting with quic: or quic://
+custom-dns-example = e.g. {$example}
 dns-check-hint = After applying, verify your DNS provider at {$dnscheck_url}
 dns-server-changed = DNS server was successfully changed!
 dns-server-pending = DNS server saved. Reconnect the network (or toggle it off/on) for the change to take effect.
