@@ -128,7 +128,7 @@ pub fn get_dot_for_connection(conn_name: &str) -> bool {
 
 fn get_user_groups() -> Vec<String> {
     let groups = utils::cmd_output("/sbin/groups", &[]);
-    groups.split('\n').filter(|x| !x.is_empty()).map(String::from).collect::<Vec<_>>()
+    groups.split_whitespace().map(String::from).collect::<Vec<_>>()
 }
 
 pub fn launch_kwin_debug_window() {
