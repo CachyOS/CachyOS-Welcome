@@ -71,6 +71,8 @@ install-gaming-title = Установить пакеты для игр
 install-winboat-title = Установить Winboat
 install-vram-management-title = Установить пакеты управления VRAM
 install-vram-management-tooltip = Приоритизировать VRAM для активного приложения, чтобы драйвер GPU не переносил буферы в системную ОЗУ (GTT).
+setup-eac-title = Настроить Easy Anti-Cheat
+setup-eac-tooltip = Настроить Secure Boot и ядро EAC для игр, использующих Easy Anti-Cheat. Перед этим перевести прошивку в режим Setup Mode, если Secure Boot ещё не настроен через sbctl.
 
 
 # Main Page (buttons)

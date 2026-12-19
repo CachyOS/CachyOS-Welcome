@@ -24,6 +24,12 @@ select-dns-server = DNS-Server auswählen:
 apply = Anwenden
 reset = Zurücksetzen
 enable-encrypted-dns = DNS über {$protocol} ({$abbr}) aktivieren
+dns-type-label = DNS-Typ:
+dns-type-tooltip = Wähle, wie DNS-Anfragen übertragen werden. Verschlüsselte Typen (DoT/DoH/DoQ) müssen vom Server unterstützt werden; DoH und DoQ installieren und nutzen den lokalen Proxy blocky.
+dns-type-plain = Klartext (unverschlüsselt)
+dns-type-dot = DNS über TLS (DoT)
+dns-type-doh = DNS über HTTPS (DoH)
+dns-type-doq = DNS über QUIC (DoQ)
 blocky-install-failed = Die Installation von blocky für {$mode}-Unterstützung ist fehlgeschlagen!
 test-latency = Latenz des ausgewählten Servers testen
 test-latency-tooltip = Netzwerklatenz zum ausgewählten DNS-Server messen
@@ -46,6 +52,7 @@ custom-dns-doq-endpoint = DoQ-Endpunkt (für DNS über QUIC):
 custom-dns-doq-endpoint-required = Gib bitte einen gültigen DoQ-Endpunkt ein, der mit quic: oder quic:// beginnt
 dns-check-hint = Überprüfe nach dem Anwenden deinen DNS-Anbieter auf {$dnscheck_url}
 dns-server-changed = DNS-Server wurde erfolgreich geändert!
+dns-server-pending = DNS-Server gespeichert. Verbinde dich neu mit dem Netzwerk (oder schalte es aus und wieder ein), damit die Änderung wirksam wird.
 dns-server-failed = DNS-Server konnte nicht eingestellt werden!
 dns-server-reset = DNS-Server wurde zurückgesetzt!
 dns-server-reset-failed = DNS-Server konnte nicht zurückgesetzt werden!
@@ -54,6 +61,7 @@ winboat-install-failed = Winboat konnte nicht installiert werden!
 # Tweaks page (tweaks)
 tweak-enabled-title = {$tweak} aktiviert
 tweak-psd-tooltip = RAM für Browserprofile verwenden (schneller, weniger Festplattenverschleiß)
+tweak-psd-low-memory-warning = Dein System hat nur {$ram} GB RAM. Profile-sync-daemon legt Browserprofile in {$path} ab, das standardmäßig auf 10 % des RAM begrenzt ist. Läuft es voll, starten Programme möglicherweise nicht mehr. Trotzdem aktivieren?
 tweak-oomd-tooltip = Proaktiv Prozesse bei geringem Arbeitsspeicher beenden, um ein Einfrieren des Systems zu verhindern
 tweak-bpftune-tooltip = Systemnetzwerk automatisch optimieren
 tweak-bluetooth-tooltip = Unterstützung für drahtlose Bluetooth-Geräte (Mäuse, Audio, etc.)
@@ -74,6 +82,8 @@ install-gaming-title = Gaming-Pakete installieren
 install-winboat-title = Winboat installieren
 install-vram-management-title = VRAM-Verwaltung installieren
 install-vram-management-tooltip = Priorisiere VRAM für die Vordergrundanwendung, damit der GPU-Treiber das Auslagern von Puffern in den System-RAM (GTT) vermeidet.
+setup-eac-title = Easy Anti-Cheat einrichten
+setup-eac-tooltip = Secure Boot und den EAC-Kernel für Spiele mit Easy Anti-Cheat einrichten. Versetze die Firmware vorher in den Setup-Modus, außer du nutzt Secure Boot bereits mit sbctl.
 
 # Main Page (buttons)
 button-about-tooltip = Über
@@ -93,6 +103,9 @@ section-docs = DOKUMENTATION
 section-installer = INSTALLATION
 section-support = UNTERSTÜTZUNG
 section-project = PROJEKT
+
+# Main Page (launch installer)
+calamares-install-type = Calamares-Installationsart
 
 # Main Page (body)
 offline-error = Die Online-Installation kann nicht gestartet werden! Keine Internetverbindung

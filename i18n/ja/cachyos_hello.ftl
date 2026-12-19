@@ -7,13 +7,12 @@ tweaks = チューニング
 fixes = メンテナンス
 applications = アプリケーション
 removed-db-lock = Pacman の DB ロックを解除しました。
-lock-doesnt-exist = Pacman のDB ロックは存在しません。
+lock-doesnt-exist = Pacman の DB ロックは存在しません。
 orphans-not-found = 孤立パッケージ (orphans) が見つかりませんでした。
 package-not-installed = パッケージ "{$package_name}" がインストールされていません。
 gaming-package-installed = ゲーム用パッケージはすでにインストールされています。
 winboat-package-installed = Winboat パッケージはすでにインストールされています。
 vram-management-package-installed = VRAM 管理パッケージはすでにインストールされています。
-
 
 # Troubleshooting page
 troubleshooting = トラブルシューティング
@@ -21,10 +20,16 @@ troubleshooting = トラブルシューティング
 # Dns Connections page
 dns-settings = DNS 設定
 select-connection = 設定する接続元:
-select-dns-server = DNSサーバーを選択:
+select-dns-server = DNS サーバーを選択:
 apply = 適用
 reset = リセット
 enable-encrypted-dns = DNS over {$protocol} ({$abbr}) を有効化
+dns-type-label = DNS 方式:
+dns-type-tooltip = DNS クエリの通信方式を選択できます。暗号化方式 (DoT/DoH/DoQ) を利用する際はサーバー側も対応している必要があります。また DoH と DoQ の場合は blocky のローカルプロキシがインストール･使用されます。
+dns-type-plain = 通常 (暗号化なし)
+dns-type-dot = DNS over TLS (DoT)
+dns-type-doh = DNS over HTTPS (DoH)
+dns-type-doq = DNS over QUIC (DoQ)
 blocky-install-failed = {$mode} に必要な blocky のインストールに失敗しました。
 test-latency = 選択したサーバーのレイテンシを計測
 test-latency-tooltip = 選択した DNS サーバーのネットワークレイテンシ (応答速度) を計測
@@ -47,6 +52,7 @@ custom-dns-doq-endpoint = DoQ エンドポイント (DNS over QUIC 用):
 custom-dns-doq-endpoint-required = 正しい DoQ エンドポイントを入力してください。(quic: や quic:// で始まる必要があります)
 dns-check-hint = 適用後は {$dnscheck_url} から DNS プロバイダへの接続を検証してください
 dns-server-changed = DNS サーバーの設定に成功しました。
+dns-server-pending = DNS サーバーの設定を保存しました。変更を反映するには、ネットワークに再接続するか、接続を一度オフにしてからオンにしてください。
 dns-server-failed = DNS サーバーの設定に失敗しました。
 dns-server-reset = DNS サーバーをリセットしました。
 dns-server-reset-failed = DNS サーバーのリセットに失敗しました。
@@ -75,6 +81,8 @@ install-gaming-title = ゲーム用パッケージをインストール
 install-winboat-title = Winboat をインストール
 install-vram-management-title = VRAM 管理システムをインストール
 install-vram-management-tooltip = VRAM をフォアグラウンドアプリに優先することで、GPU ドライバがシステム RAM (GTT) にバッファを漏らす (やむを得ずシステム RAM に退避させる) ことを防ぎます。
+setup-eac-title = Easy Anti-Cheat をセットアップ
+setup-eac-tooltip = Easy Anti-Cheat を使用するゲーム向けに、セキュアブートと EAC カーネルをセットアップします。すでに sbctl でセキュアブートを使用している場合を除き、あらかじめファームウェアをセットアップモードにしておいてください。
 
 # Main Page (buttons)
 button-about-tooltip = このアプリについて
@@ -103,7 +111,7 @@ offline-error = インターネットに接続されていないため、オン�
 unsupported-hw-warning = 現在の ISO に対応していないハードウェアにインストールしようとしているため、サポート対象外になります
 desktop-on-handheld-error = ハンドヘルド型デバイスにデスクトップ版をインストールしようとしています。ハードウェアに適切に対応するため、ハンドヘルド版を利用してください
 outdated-version-warning = 現在古いバージョンの CachyOS ISO を利用しています。インストールには最新バージョンを利用することをおすすめします
-testing-iso-warning = 現在テスト版 ISO を利用しています。テスト版 ISO では安定性や可用性を保障していません。
+testing-iso-warning = 現在テスト版 ISO を利用しています。テスト版 ISO では安定性や可用性を保証していません。
 tweaksbrowser-label = アプリ/チューニング
 appbrowser-label = アプリのインストール
 troubleshooting-label = トラブルシューティング
