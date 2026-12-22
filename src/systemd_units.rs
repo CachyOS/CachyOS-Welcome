@@ -53,14 +53,6 @@ impl SystemdUnitManager {
     fn user_enabled(&self, units_str: &str) -> bool {
         units_str.split_whitespace().all(|unit| self.user_units.contains(&unit.to_string()))
     }
-
-    /// Checks if any units enabled
-    fn any_enabled(&self, units_str: &str) -> bool {
-        units_str.split_whitespace().all(|unit| {
-            self.system_units.contains(&unit.to_string())
-                || self.user_units.contains(&unit.to_string())
-        })
-    }
 }
 
 /// Filters systemd services and timers by enabled between reboots status
@@ -124,11 +116,6 @@ pub fn check_system_units(units_str: &str) -> bool {
 /// Checks if units are enabled in User scope
 pub fn check_user_units(units_str: &str) -> bool {
     MANAGER.lock().unwrap().user_enabled(units_str)
-}
-
-/// Checks if any units enabled
-pub fn check_any_units(units_str: &str) -> bool {
-    MANAGER.lock().unwrap().any_enabled(units_str)
 }
 
 async fn connection_for_scope(scope: Scope) -> anyhow::Result<zbus::Connection> {
