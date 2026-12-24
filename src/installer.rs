@@ -1,9 +1,8 @@
 use crate::gui::Gui;
 use crate::ui::{MessageType, UI};
-use crate::{G_HELLO_WINDOW, check_regular_file, fl};
+use crate::{G_HELLO_WINDOW, check_regular_file, fl, logger};
 
 use std::fs;
-use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::time::Duration;
 
@@ -165,24 +164,19 @@ fn run_checks(tx: &async_channel::Sender<InstallerMsg>) {
 }
 
 fn run_installer_process() {
-    let mut child = Exec::cmd("/usr/local/bin/calamares-online.sh")
-        .stdout(Redirection::Pipe)
-        .stderr(Redirection::Merge)
-        .start()
-        .expect("Failed to spawn installer");
+    let cmd = Exec::cmd("/usr/local/bin/calamares-online.sh").stderr(Redirection::Merge);
 
-    let child_out = child.stdout.take().unwrap();
-    let child_read = BufReader::new(child_out);
+    // NOTE: the installer keeps running when we are closed, so it can't write into a pipe of
+    // ours. Otherwise the first command that prints something is killed by SIGPIPE.
+    let cmd = match logger::open_log_file() {
+        Ok(log_file) => cmd.stdout(log_file),
+        Err(e) => {
+            error!("Failed to open log file for installer: {e}");
+            cmd
+        },
+    };
 
-    // Read the output line by line until EOF
-    for line_result in child_read.lines() {
-        match line_result {
-            Ok(line) => info!("{line}"),
-            Err(e) => error!("Error reading output: {e}"),
-        }
-    }
-
-    let status = child.wait().expect("Failed to waiting for child");
+    let status = cmd.join().expect("Failed to run installer");
     info!("Installer finished with status: {:?}", status);
 }
 
