@@ -400,11 +400,11 @@ pub fn toggle_tweak(tweak: TweakName, enable: bool, callback: RunCmdCallback) ->
     let units: Vec<&str> = action_data.split_whitespace().collect();
 
     if enable {
-        if !pkg.is_empty()
-            && !utils::is_alpm_pkg_installed(pkg)
-            && !utils::run_cmd_terminal(callback, format!("pacman -S {pkg}"), true)
-        {
-            return false;
+        if !pkg.is_empty() && !utils::is_alpm_pkg_installed(pkg) {
+            let _ = utils::run_cmd_terminal(callback, format!("pacman -S {pkg}"), true);
+            if !utils::is_alpm_pkg_installed(pkg) {
+                return false;
+            }
         }
         let _ = systemd_units::systemd_enable(&units, scope, true);
         if !tweak::get_autostart_files(tweak).is_empty() && which::which("arch-update").is_ok() {
@@ -442,6 +442,12 @@ pub fn toggle_tweak(tweak: TweakName, enable: bool, callback: RunCmdCallback) ->
 
 pub fn rankmirrors(callback: RunCmdCallback) {
     let _ = utils::run_cmd_terminal(callback, String::from("cachyos-rate-mirrors"), true);
+}
+
+/// Run `eac-setup` from cachyos-settings. It sets up Secure Boot and the EAC
+/// kernel for games that use Easy Anti-Cheat, and asks before it enrolls keys.
+pub fn setup_eac(callback: RunCmdCallback) {
+    let _ = utils::run_cmd_terminal(callback, String::from("eac-setup"), true);
 }
 
 pub fn install_gaming(callback: RunCmdCallback, dialog_tx: Sender<DialogMessage>) {

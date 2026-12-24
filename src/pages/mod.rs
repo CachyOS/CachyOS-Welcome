@@ -44,6 +44,11 @@ fn create_utilities_section(builder: &Builder) -> gtk::Box {
         btn.set_tooltip_text(Some(&fl!("install-vram-management-tooltip")));
         btn
     });
+    let setup_eac_btn = utils::is_eac_setup_available().then(|| {
+        let btn = create_gtk_button!("setup-eac-title");
+        btn.set_tooltip_text(Some(&fl!("setup-eac-tooltip")));
+        btn
+    });
 
     // Create context channel.
     let (dialog_tx, dialog_rx) = async_channel::unbounded();
@@ -80,6 +85,14 @@ fn create_utilities_section(builder: &Builder) -> gtk::Box {
             actions::install_winboat(crate::gui::run_command, dialog_tx_winboat);
         });
     });
+    if let Some(button) = &setup_eac_btn {
+        button.connect_clicked(move |_| {
+            // Spawn child process in separate thread.
+            std::thread::spawn(move || {
+                actions::setup_eac(crate::gui::run_command);
+            });
+        });
+    }
     if let Some(button) = &install_vram_management_btn {
         button.connect_clicked(move |_| {
             let dialog_tx_vram_management = dialog_tx_vram_management.clone();
@@ -126,13 +139,21 @@ fn create_utilities_section(builder: &Builder) -> gtk::Box {
         button_box_s.pack_end(button, true, true, 2);
     }
 
+    if let Some(button) = &setup_eac_btn {
+        button_box_t.pack_end(button, true, true, 2);
+    }
+
     if Path::new("/usr/bin/nmcli").exists() {
         let dnsserver_btn = create_gtk_button!("dnsserver-title");
-        dnsserver_btn.connect_clicked(glib::clone!(@weak builder => move |_| {
-            let name = "dnsConnectionsBrowser";
-            let stack: gtk::Stack = builder.object("stack").unwrap();
-            stack.set_visible_child_name(&format!("{name}page"));
-        }));
+        dnsserver_btn.connect_clicked(glib::clone!(
+            #[weak]
+            builder,
+            move |_| {
+                let name = "dnsConnectionsBrowser";
+                let stack: gtk::Stack = builder.object("stack").unwrap();
+                stack.set_visible_child_name(&format!("{name}page"));
+            }
+        ));
         let row_to_add =
             if install_vram_management_btn.is_some() { &button_box_t } else { &button_box_s };
         row_to_add.pack_end(&dnsserver_btn, true, true, 2);
@@ -265,11 +286,15 @@ fn create_child_viewport<T: IsA<gtk::Widget>>(child: &T, builder: &Builder, chil
     back_btn.set_image(Some(&image));
     back_btn.set_widget_name("home");
 
-    back_btn.connect_clicked(glib::clone!(@weak builder => move |button| {
-        let name = button.widget_name();
-        let stack: gtk::Stack = builder.object("stack").unwrap();
-        stack.set_visible_child_name(&format!("{name}page"));
-    }));
+    back_btn.connect_clicked(glib::clone!(
+        #[weak]
+        builder,
+        move |button| {
+            let name = button.widget_name();
+            let stack: gtk::Stack = builder.object("stack").unwrap();
+            stack.set_visible_child_name(&format!("{name}page"));
+        }
+    ));
 
     let grid = gtk::Grid::new();
     grid.set_hexpand(true);

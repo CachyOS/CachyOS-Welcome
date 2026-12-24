@@ -61,6 +61,7 @@ winboat-install-failed = Failed to install Winboat!
 # Tweaks page (tweaks)
 tweak-enabled-title = {$tweak} enabled
 tweak-psd-tooltip = Use RAM for browser profiles (faster, less disk wear)
+tweak-psd-low-memory-warning = Your system has only {$ram} GB of RAM. Profile-sync-daemon keeps browser profiles in {$path}, which is limited to 10% of RAM by default. If it fills up, applications may fail to start. Enable it anyway?
 tweak-oomd-tooltip = Proactively kill processes during low memory to prevent freezes
 tweak-bpftune-tooltip = Automatically tune system network
 tweak-bluetooth-tooltip = Enable support for Bluetooth wireless devices (mice, audio, etc.)
@@ -81,6 +82,8 @@ install-gaming-title = Install Gaming packages
 install-winboat-title = Install Winboat
 install-vram-management-title = Install VRAM Management
 install-vram-management-tooltip = Prioritize VRAM for the foreground application so the GPU driver avoids spilling buffers into system RAM (GTT).
+setup-eac-title = Set up Easy Anti-Cheat
+setup-eac-tooltip = Set up Secure Boot and the EAC kernel for games that use Easy Anti-Cheat. Put the firmware into Setup Mode first, unless you already use Secure Boot with sbctl.
 
 # Main Page (buttons)
 button-about-tooltip = About
