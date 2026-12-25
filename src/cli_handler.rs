@@ -381,8 +381,7 @@ fn list_tweaks() -> Result<()> {
         TweakName::Ananicy,
         TweakName::CachyUpdate,
     ] {
-        let (_, service_names, _) = tweak::get_details(*tweak);
-        let is_enabled = systemd_units::check_any_units(service_names);
+        let is_enabled = tweak::is_enabled(*tweak);
 
         let status = if is_enabled { "[enabled]".green() } else { "[disabled]".red() };
 

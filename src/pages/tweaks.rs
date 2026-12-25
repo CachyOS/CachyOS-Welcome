@@ -1,6 +1,6 @@
 use crate::tweak::{self, TweakName};
 use crate::ui::{MessageType, UI};
-use crate::{actions, fl, systemd_units, utils};
+use crate::{actions, fl, utils};
 
 use std::str;
 
@@ -18,8 +18,7 @@ macro_rules! create_tweak_checkbox {
 
         set_tweak_check_data(&temp_btn, $tweak_name);
 
-        let (_, action_data, _) = tweak::get_details($tweak_name);
-        connect_tweak(&temp_btn, $tweak_name, action_data);
+        connect_tweak(&temp_btn, $tweak_name);
         temp_btn
     }};
 }
@@ -33,10 +32,8 @@ fn set_tweak_check_data(check_btn: &gtk::CheckButton, tweak_name: TweakName) {
     }
 }
 
-fn connect_tweak(check_btn: &gtk::CheckButton, tweak_name: TweakName, action_data: &'static str) {
-    let is_active =
-        systemd_units::check_any_units(action_data) || tweak::check_autostart_active(tweak_name);
-    check_btn.set_active(is_active);
+fn connect_tweak(check_btn: &gtk::CheckButton, tweak_name: TweakName) {
+    check_btn.set_active(tweak::is_enabled(tweak_name));
 
     connect_clicked_and_save(check_btn, on_servbtn_clicked);
 }
@@ -86,12 +83,8 @@ fn toggle_service(
     widget_window: gtk::Window,
     callback: std::boxed::Box<dyn Fn(bool)>,
 ) {
-    let (action_type, action_data, alpm_package_name) = tweak::get_details(tweak_name);
-    let action_enabled = if action_type == "user_service" {
-        systemd_units::check_user_units(action_data)
-    } else {
-        systemd_units::check_system_units(action_data)
-    };
+    let (_, _, alpm_package_name) = tweak::get_details(tweak_name);
+    let action_enabled = tweak::is_enabled(tweak_name);
     // Create context channel.
     let (tx, rx) = async_channel::unbounded();
 
