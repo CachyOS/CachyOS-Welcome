@@ -327,7 +327,7 @@ pub fn create_tweaks_page(builder: &Builder) {
     install.set_label(&fl!("tweaksbrowser-label"));
 
     // fire cache
-    systemd_units::refresh_cache();
+    systemd_units::load_cache();
 
     let options_section_box = tweaks::create_options_section();
     let fixes_section_box = create_utilities_section(builder);

@@ -1,4 +1,4 @@
-use std::sync::{LazyLock, Mutex};
+use std::sync::{LazyLock, Mutex, Once};
 
 use tokio::runtime::Runtime;
 use tracing::error;
@@ -100,10 +100,13 @@ async fn get_enabled_user_units() -> anyhow::Result<Vec<String>> {
     get_enabled_units(&conn).await
 }
 
-/// Refreshes all units cache
-pub fn refresh_cache() {
-    refresh_system_cache();
-    refresh_user_cache();
+/// Loads all units once. Waits if another thread is already loading them.
+pub fn load_cache() {
+    static LOADED: Once = Once::new();
+    LOADED.call_once(|| {
+        refresh_system_cache();
+        refresh_user_cache();
+    });
 }
 
 /// Refreshes system-level units

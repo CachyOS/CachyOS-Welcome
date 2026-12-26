@@ -2,6 +2,7 @@ use crate::ui::RunCmdCallback;
 
 use std::fs::File;
 use std::path::Path;
+use std::sync::LazyLock;
 use std::{fs, slice, str};
 
 use anyhow::Context;
@@ -183,10 +184,14 @@ pub fn is_intel_amd_gpu(vendor_id: &str, class_id: &str) -> bool {
     GPU_CLASS_IDS.contains(&class_id) && VENDOR_IDS.contains(&vendor_id)
 }
 
-/// Returns true if an Intel or AMD GPU is detected on the system.
-pub fn has_intel_or_amd_gpu() -> bool {
+static HAS_INTEL_OR_AMD_GPU: LazyLock<bool> = LazyLock::new(|| {
     let data_obj = chwd::data::Data::new(false);
     data_obj.pci_devices.iter().any(|device| is_intel_amd_gpu(&device.vendor_id, &device.class_id))
+});
+
+/// Returns true if an Intel or AMD GPU is detected on the system.
+pub fn has_intel_or_amd_gpu() -> bool {
+    *HAS_INTEL_OR_AMD_GPU
 }
 
 /// Returns true if `eac-setup` is installed and the system was booted in UEFI mode.
@@ -207,13 +212,24 @@ fn parse_mem_total(meminfo: &str) -> Option<u64> {
         .and_then(|kib| kib.parse().ok())
 }
 
-/// Returns true if the kwin is currently running.
-pub fn is_kwin_wayland() -> bool {
+static IS_KWIN_WAYLAND: LazyLock<bool> = LazyLock::new(|| {
     Exec::cmd("pgrep")
         .args(["kwin_wayland"])
         .stdout(subprocess::Redirection::Null)
         .join()
         .is_ok_and(|status: subprocess::ExitStatus| status.success())
+});
+
+/// Returns true if the kwin is currently running.
+pub fn is_kwin_wayland() -> bool {
+    *IS_KWIN_WAYLAND
+}
+
+/// Looks up what the pages need in the background, so it is ready when they are created.
+pub fn preload_page_data() {
+    std::thread::spawn(crate::systemd_units::load_cache);
+    std::thread::spawn(has_intel_or_amd_gpu);
+    std::thread::spawn(is_kwin_wayland);
 }
 
 #[cfg(test)]
