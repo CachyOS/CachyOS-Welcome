@@ -103,6 +103,11 @@ fn main() {
         // Register UI.
         gtk::init().expect("Unable to start GTK3.");
 
+        // After gtk::init(), which changes the environment.
+        if !installer::is_iso(&get_preferences()) {
+            utils::preload_page_data();
+        }
+
         gresource::init().expect("Could not load gresource file.");
 
         // Set program name.
