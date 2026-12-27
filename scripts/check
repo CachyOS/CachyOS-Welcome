@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -eu
+
+cd "$(dirname "$0")/.."
+
+export RUSTUP_TOOLCHAIN=nightly
+export AR=llvm-ar CC=clang CXX=clang++ NM=llvm-nm RANLIB=llvm-ranlib
+export RUSTFLAGS='-Cembed-bitcode -Clinker=clang -Clink-arg=-fuse-ld=/usr/bin/ld.lld'
+
+# The system AWS-LC and OpenSSL can both resolve to -lcrypto.
+export AWS_LC_SYS_USE_SYSTEM="${AWS_LC_SYS_USE_SYSTEM:-0}"
+
+meson setup --reconfigure --buildtype=release --prefix=/usr build/check
+cargo build
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo fmt --all -- --check
