@@ -1,0 +1,28 @@
+name: Feature request
+description: Describe a task that CachyOS Welcome could make easier.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues and PRs first. For niche or broad changes,
+        agree on scope with a maintainer here before writing code.
+        If this was declined, explain what changed.
+  - type: textarea
+    id: task
+    attributes:
+      label: What are you trying to do?
+      description: Where do you get stuck? How do you handle it today?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should change?
+      description: Give one example of a result someone else could verify.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Mention behavior to preserve or link related work.

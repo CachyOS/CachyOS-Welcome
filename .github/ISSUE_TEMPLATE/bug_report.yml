@@ -1,0 +1,49 @@
+name: Bug report
+description: Report a failure or regression in CachyOS Welcome.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search open and closed issues first. Report one failure at a time.
+        For unusual setups, check scope with a maintainer before coding.
+  - type: input
+    id: version
+    attributes:
+      label: Welcome version
+      description: >-
+        Give the package version or commit and whether you used a live ISO
+        or an installed system.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: |
+        Paste or attach the smallest example you tested, or link it.
+        A command, short config or precise UI steps are enough.
+        If repeating it would be risky, describe the original event.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened?
+      description: >-
+        Include the exact error, frequency and last working version if known.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Relevant setup and evidence
+      description: |
+        Mention the affected tweak, locale, desktop session or DNS protocol.
+        A short log or screenshot can help. Remove credentials, private
+        network details and other personal information first.
