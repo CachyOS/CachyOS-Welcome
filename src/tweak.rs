@@ -14,6 +14,8 @@ pub enum TweakName {
     Bluetooth,
     /// Ananicy Cpp service
     Ananicy,
+    /// Intel Thermal Daemon service
+    Thermald,
     /// `CachyOS` update notifier
     #[clap(name = "cachy-update")]
     CachyUpdate,
@@ -26,6 +28,7 @@ pub fn get_details(tweak: TweakName) -> (&'static str, &'static str, &'static st
         TweakName::Bpftune => ("service", "bpftune.service", "bpftune-git"),
         TweakName::Bluetooth => ("service", "bluetooth.service", "bluez"),
         TweakName::Ananicy => ("service", "ananicy-cpp.service", "ananicy-cpp"),
+        TweakName::Thermald => ("service", "thermald.service", "thermald"),
         TweakName::CachyUpdate => ("user_service", "arch-update.timer", "cachy-update"),
     }
 }

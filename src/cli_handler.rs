@@ -379,6 +379,7 @@ fn list_tweaks() -> Result<()> {
         TweakName::Bpftune,
         TweakName::Bluetooth,
         TweakName::Ananicy,
+        TweakName::Thermald,
         TweakName::CachyUpdate,
     ] {
         let (_, service_names, _) = tweak::get_details(*tweak);
