@@ -162,10 +162,24 @@ pub fn get_pacman_wrapper() -> PacmanWrapper {
     PacmanWrapper::Pacman
 }
 
-pub fn is_alpm_pkg_installed(package_name: &str) -> bool {
+fn alpm_handle() -> alpm::Alpm {
     let pacman = pacmanconf::Config::with_opts(None, Some("/etc/pacman.conf"), Some("/")).unwrap();
-    let alpm = alpm_utils::alpm_with_conf(&pacman).unwrap();
-    alpm.localdb().pkg(package_name.as_bytes()).is_ok()
+    alpm_utils::alpm_with_conf(&pacman).unwrap()
+}
+
+pub fn is_alpm_pkg_installed(package_name: &str) -> bool {
+    alpm_handle().localdb().pkg(package_name.as_bytes()).is_ok()
+}
+
+pub fn missing_alpm_packages<'a>(package_names: &[&'a str]) -> Vec<&'a str> {
+    if package_names.is_empty() {
+        return Vec::new();
+    }
+
+    // Share the local package cache within this batch, but never across installations.
+    let alpm = alpm_handle();
+    let db = alpm.localdb();
+    package_names.iter().copied().filter(|name| db.pkg(name.as_bytes()).is_err()).collect()
 }
 
 pub fn get_cachyos_pi_path() -> Option<String> {

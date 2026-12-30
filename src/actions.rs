@@ -370,12 +370,7 @@ pub fn install_needed_packages(
     dialog_action: Action,
     dialog_tx: Sender<DialogMessage>,
 ) {
-    let mut packages_to_install: Vec<&str> = Vec::new();
-    for alpm_package_name in package_names {
-        if !utils::is_alpm_pkg_installed(alpm_package_name) {
-            packages_to_install.push(alpm_package_name);
-        }
-    }
+    let packages_to_install = utils::missing_alpm_packages(package_names);
     // skip if installed already
     if packages_to_install.is_empty() {
         dialog_tx
