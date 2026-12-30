@@ -54,16 +54,20 @@ fn send_dns_result(
         .expect("Couldn't send data to channel");
 }
 
+/// Runs nmcli without the backslashes that it puts before `:` and `\` in terse output by default.
+fn nmcli_output(args: &[&str]) -> String {
+    utils::cmd_output("/sbin/nmcli", &[&["-e", "no"], args].concat())
+}
+
 pub fn get_nm_connections() -> Vec<String> {
-    let connections = utils::cmd_output("/sbin/nmcli", &["-t", "-f", "NAME", "connection", "show"]);
+    let connections = nmcli_output(&["-g", "NAME", "connection", "show"]);
 
     // get list of connections separated by newline
     connections.split('\n').filter(|x| !x.is_empty()).map(String::from).collect::<Vec<_>>()
 }
 
 pub fn get_active_connection_name() -> Option<String> {
-    let active_conns =
-        utils::cmd_output("/sbin/nmcli", &["-g", "NAME", "connection", "show", "--active"]);
+    let active_conns = nmcli_output(&["-g", "NAME", "connection", "show", "--active"]);
 
     active_conns.lines().next().map(String::from)
 }
@@ -77,12 +81,11 @@ pub struct DnsInfo {
 }
 
 pub fn get_dns_for_connection(conn_name: &str) -> Option<DnsInfo> {
-    let ips =
-        utils::cmd_output("/sbin/nmcli", &["-g", "ipv4.dns,ipv6.dns", "con", "show", conn_name]);
+    let ips = nmcli_output(&["-g", "ipv4.dns,ipv6.dns", "con", "show", conn_name]);
 
     let mut lines = ips.lines();
     let raw_ipv4 = lines.next().unwrap_or("").to_owned();
-    let raw_ipv6 = lines.next().unwrap_or("").replace("\\:", ":");
+    let raw_ipv6 = lines.next().unwrap_or("").to_owned();
 
     if raw_ipv4.is_empty() && raw_ipv6.is_empty() {
         return None;
@@ -115,13 +118,7 @@ pub fn get_dns_for_connection(conn_name: &str) -> Option<DnsInfo> {
 
 /// Returns true if DNS-over-TLS is enabled (strict mode) for the given connection.
 pub fn get_dot_for_connection(conn_name: &str) -> bool {
-    let output = utils::cmd_output("/sbin/nmcli", &[
-        "-g",
-        "connection.dns-over-tls",
-        "con",
-        "show",
-        conn_name,
-    ]);
+    let output = nmcli_output(&["-g", "connection.dns-over-tls", "con", "show", conn_name]);
     // value 2 = strict DoT
     output.trim() == "2"
 }
