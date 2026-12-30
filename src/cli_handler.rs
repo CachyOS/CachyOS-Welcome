@@ -371,7 +371,7 @@ fn list_tweaks() -> Result<()> {
     println!("{}", "Available Tweaks Status:".bold());
 
     // Get all enabled units
-    systemd_units::refresh_cache();
+    systemd_units::load_cache();
 
     for tweak in &[
         TweakName::Psd,
