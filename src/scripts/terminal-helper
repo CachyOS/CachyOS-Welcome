@@ -64,16 +64,15 @@ dir="$(mktemp -d)" || {
 }
 trap 'rm -rf -- "$dir"' EXIT
 
-# The command reports when it starts and when it finished, so this process can
-# wait for terminals that hand the command to an already running instance
-# (konsole without --nofork, lxterminal, kgx, ...) and return immediately,
-# long before the command is even read.
-file="$dir/command"
+# The outer wrapper claims and reports the command before escalating, so a
+# delayed terminal handoff cannot prompt for authentication twice. The payload
+# reports when the command finished.
+payload="$dir/command"
+wrapper="$dir/wrapper"
 started="$dir/started"
 finished="$dir/finished"
 
-printf '%q ' "${launcher[@]}" "$file"
-printf '\n'
+printf '%q %q\n' bash "$wrapper"
 
 declare -a term_order=(
     "alacritty"
@@ -106,28 +105,28 @@ is_known_terminal() {
 launch_terminal() {
     local entry="$1"
     case "$entry" in
-    alacritty) alacritty -e "${launcher[@]}" "$file" ;;
-    foot) foot "${launcher[@]}" "$file" ;;
-    ghostty) ghostty -e "${launcher[@]}" "$file" ;;
+    alacritty) alacritty -e bash "$wrapper" ;;
+    foot) foot bash "$wrapper" ;;
+    ghostty) ghostty -e bash "$wrapper" ;;
     # --wait is ignored by gnome-console; the helper relies on the markers.
-    kgx) kgx --wait -e "${launcher[@]}" "$file" ;;
-    gnome-terminal) gnome-terminal --wait -- "${launcher[@]}" "$file" ;;
-    kitty) kitty --wait-for-single-instance-window-close "${launcher[@]}" "$file" ;;
-    wezterm) wezterm start --always-new-process "${launcher[@]}" "$file" ;;
-    kwi) kwi -e "${launcher[@]}" "$file" ;;
-    underterm) underterm -e "${launcher[@]}" "$file" ;;
-    konsole) konsole --nofork -e "${launcher[@]}" "$file" ;;
-    lxterminal) lxterminal --no-remote -e "${launcher[@]}" "$file" ;;
-    rio) rio -e "${launcher[@]}" "$file" ;;
-    st) st "${launcher[@]}" "$file" ;;
-    terminator) terminator -x "${launcher[@]}" "$file" ;;
+    kgx) kgx --wait -e bash "$wrapper" ;;
+    gnome-terminal) gnome-terminal --wait -- bash "$wrapper" ;;
+    kitty) kitty --wait-for-single-instance-window-close bash "$wrapper" ;;
+    wezterm) wezterm start --always-new-process bash "$wrapper" ;;
+    kwi) kwi -e bash "$wrapper" ;;
+    underterm) underterm -e bash "$wrapper" ;;
+    konsole) konsole --nofork -e bash "$wrapper" ;;
+    lxterminal) lxterminal --no-remote -e bash "$wrapper" ;;
+    rio) rio -e bash "$wrapper" ;;
+    st) st bash "$wrapper" ;;
+    terminator) terminator -x bash "$wrapper" ;;
     xfce4-terminal)
         local command_string
-        printf -v command_string '%q ' "${launcher[@]}" "$file"
+        printf -v command_string '%q ' bash "$wrapper"
         xfce4-terminal --disable-server --command "${command_string% }"
         ;;
-    xterm) xterm -e "${launcher[@]}" "$file" ;;
-    ptyxis) ptyxis -- "${launcher[@]}" "$file" ;;
+    xterm) xterm -e bash "$wrapper" ;;
+    ptyxis) ptyxis -- bash "$wrapper" ;;
     *) return 127 ;;
     esac
 }
@@ -159,13 +158,26 @@ if [ ${#candidates[@]} -eq 0 ]; then
 fi
 
 {
+    # mkdir is atomic: only one terminal invocation may run the command, even
+    # if a delayed handoff starts a second copy after fallback launched. This
+    # runs before the launcher, so pkexec is not invoked twice.
+    printf 'mkdir -- %q 2>/dev/null || exit 0\n' "$dir/claimed"
     printf 'echo $$ > %q\n' "$started"
+    printf 'exec'
+    printf ' %q' "${launcher[@]}" "$payload"
+    printf '\n'
+} >"$wrapper" || {
+    notify "Failed to launch terminal" "Could not create the wrapper script."
+    exit 2
+}
+
+{
     printf '%s\n' "$command_code"
     printf ': > %q\n' "$finished"
     # Normalize the shell exit status: some terminals (foot, st) propagate
     # it, and a failed command must not be mistaken for a failed launch.
     printf '%s\n' 'exit 0'
-} >"$file" || {
+} >"$payload" || {
     notify "Failed to launch terminal" "Could not create the command script."
     exit 2
 }
@@ -179,7 +191,7 @@ for entry in "${candidates[@]}"; do
 
     for attempt in "${attempts[@]}"; do
         if [[ "$attempt" == "alacritty-software" ]]; then
-            LIBGL_ALWAYS_SOFTWARE=1 alacritty -e "${launcher[@]}" "$file" 2>/dev/null
+            LIBGL_ALWAYS_SOFTWARE=1 alacritty -e bash "$wrapper" 2>/dev/null
         else
             launch_terminal "$attempt" 2>/dev/null
         fi

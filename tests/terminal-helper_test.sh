@@ -8,6 +8,7 @@ test_dir="$(mktemp -d)"
 work="$test_dir/tmp"
 notify_log="$test_dir/notify.log"
 terminal_log="$test_dir/terminal.log"
+launcher_log="$test_dir/launcher.log"
 
 cleanup() {
     rm -rf -- "$test_dir"
@@ -17,8 +18,10 @@ trap cleanup EXIT
 mkdir -p "$work"
 : >"$notify_log"
 : >"$terminal_log"
+: >"$launcher_log"
 
 BASH_BIN="$(type -P bash)"
+MKDIR_BIN="$(type -P mkdir)"
 MKTEMP_BIN="$(type -P mktemp)"
 RM_BIN="$(type -P rm)"
 SLEEP_BIN="$(type -P sleep)"
@@ -28,6 +31,7 @@ new_bin() {
     rm -rf -- "$bin"
     mkdir -p "$bin"
     ln -s "$BASH_BIN" "$bin/bash"
+    ln -s "$MKDIR_BIN" "$bin/mkdir"
     ln -s "$MKTEMP_BIN" "$bin/mktemp"
     ln -s "$RM_BIN" "$bin/rm"
     ln -s "$SLEEP_BIN" "$bin/sleep"
@@ -47,6 +51,7 @@ reset_test_state() {
     mkdir -p "$work"
     : >"$notify_log"
     : >"$terminal_log"
+    : >"$launcher_log"
     TEST_TERMINAL=""
 }
 
@@ -55,7 +60,8 @@ run_helper() {
     shift
     local rc=0
     PATH="$bin" TMPDIR="$work" NOTIFY_LOG="$notify_log" TERMINAL_LOG="$terminal_log" \
-        TERMINAL="${TEST_TERMINAL-}" "$helper" "$@" >"$test_dir/stdout" 2>"$test_dir/stderr" || rc=$?
+        LAUNCHER_LOG="$launcher_log" TERMINAL="${TEST_TERMINAL-}" \
+        "$helper" "$@" >"$test_dir/stdout" 2>"$test_dir/stderr" || rc=$?
     return "$rc"
 }
 
@@ -242,6 +248,72 @@ run_helper "$bin" "$(write_marker_cmd "$marker" delayed-ok)" || {
 }
 assert_file_contains "$marker" delayed-ok
 assert_file_contains "$terminal_log" rio
+assert_clean_work
+
+# If a delayed handoff starts only after the timeout let the helper fall back,
+# the outer wrapper claims execution before running the launcher. Only one
+# terminal runs the command and only one invokes pkexec.
+bin="$test_dir/bin-claim-guard"
+new_bin "$bin"
+rm -f "$bin/sleep"
+cat >"$bin/sleep" <<'EOF'
+#!/usr/bin/bash
+exit 0
+EOF
+fallback_marker="$test_dir/guard-fallback-started"
+rio_attempt_marker="$test_dir/guard-rio-attempt"
+rio_done_marker="$test_dir/guard-rio-done"
+cat >"$bin/pkexec" <<EOF
+#!/usr/bin/bash
+printf '%s\n' pkexec >>"\$LAUNCHER_LOG"
+exec "\$@"
+EOF
+cat >"$bin/rio" <<EOF
+#!/usr/bin/bash
+printf '%s\n' rio >>"\$TERMINAL_LOG"
+(
+    for _ in {1..300}; do
+        [[ -e $(printf '%q' "$fallback_marker") ]] && break
+        $SLEEP_BIN 0.01
+    done
+    : > $(printf '%q' "$rio_attempt_marker")
+    "\${@:2}"
+    rc=\$?
+    printf '%s\n' "\$rc" > $(printf '%q' "$rio_done_marker")
+) &
+exit 1
+EOF
+cat >"$bin/st" <<EOF
+#!/usr/bin/bash
+printf '%s\n' st >>"\$TERMINAL_LOG"
+: > $(printf '%q' "$fallback_marker")
+for _ in {1..300}; do
+    [[ -e $(printf '%q' "$rio_attempt_marker") ]] && break
+    $SLEEP_BIN 0.01
+done
+exec "\$@"
+EOF
+chmod 755 "$bin/sleep" "$bin/pkexec" "$bin/rio" "$bin/st"
+reset_test_state
+run_log="$test_dir/run-claim-guard"
+rm -f "$run_log" "$rio_attempt_marker" "$rio_done_marker"
+guard_cmd="$(printf 'echo run >> %q; %q 0.4' "$run_log" "$SLEEP_BIN")"
+run_helper "$bin" -s "pkexec bash" "$guard_cmd" || {
+    echo "claim guard test failed" >&2
+    cat "$test_dir/stderr" >&2
+    exit 1
+}
+for _ in {1..300}; do
+    [[ -e "$rio_done_marker" ]] && break
+    "$SLEEP_BIN" 0.01
+done
+[[ -e "$rio_attempt_marker" ]] || {
+    echo "delayed rio handoff never attempted to run the wrapper" >&2
+    exit 1
+}
+assert_file_contains "$rio_done_marker" 0
+assert_file_contains "$run_log" run
+assert_file_contains "$launcher_log" pkexec
 assert_clean_work
 
 # A failing command still finishes the script normally; the shell status must
