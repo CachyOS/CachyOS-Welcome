@@ -13,9 +13,14 @@
 # 2. Distribution-specific mechanisms come next, e.g. x-terminal-emulator
 # 3. The terminal emulator with best accessibility comes first.
 # 4. No order is guaranteed/desired for the remaining terminal emulators.
+#
+# Exit status:
+# 0 the command finished
+# 1 no terminal emulator was found
+# 2 no terminal emulator could be started
+# 3 a terminal was started, but the command did not run or did not finish
 
-set -e
-LAUNCHER_CMD=bash
+LAUNCHER_CMD=""
 
 usage() {
     echo "Usage: ${0##*/} [cmd]"
@@ -39,32 +44,37 @@ done
 
 # OPTIND is a global variable
 shift $((OPTIND - 1))
+command_code="${1-}"
 
-file="$(mktemp)"
-echo "$1" >"$file"
-cmd="${LAUNCHER_CMD} \"$file\""
-echo "$cmd"
+launcher=(bash)
+if [[ -n "$LAUNCHER_CMD" ]]; then
+    read -r -a launcher <<<"$LAUNCHER_CMD"
+    [[ ${#launcher[@]} -gt 0 ]] || launcher=(bash)
+fi
 
-terminal=""
-declare -A terminals=(
-    ["alacritty"]="alacritty -e $cmd || LIBGL_ALWAYS_SOFTWARE=1 alacritty -e $cmd"
-    ["foot"]="foot $cmd"
-    ["ghostty"]="ghostty -e $cmd"
-    ["kgx"]="kgx --wait -e $cmd"
-    ["gnome-terminal"]="gnome-terminal --wait -- $cmd"
-    ["kitty"]="kitty $cmd"
-    ["wezterm"]="wezterm start --always-new-process $cmd"
-    ["kwi"]="kwi -e $cmd"
-    ["underterm"]="underterm -e $cmd"
-    ["konsole"]="konsole -e $cmd"
-    ["lxterminal"]="lxterminal -e $cmd"
-    ["rio"]="rio -e $cmd"
-    ["st"]="st $cmd"
-    ["terminator"]="terminator -x $cmd"
-    ["xfce4-terminal"]="xfce4-terminal --disable-server --command '$cmd'"
-    ["xterm"]="xterm -e $cmd"
-    ["ptyxis"]="ptyxis -e $cmd"
-)
+notify() {
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -t 1500 --app-name=CachyOS "$1" "$2" || true
+    fi
+}
+
+dir="$(mktemp -d)" || {
+    notify "Failed to launch terminal" "Could not create a temporary directory."
+    exit 2
+}
+trap 'rm -rf -- "$dir"' EXIT
+
+# The command reports when it starts and when it finished, so this process can
+# wait for terminals that hand the command to an already running instance
+# (konsole without --nofork, lxterminal, kgx, ...) and return immediately,
+# long before the command is even read.
+file="$dir/command"
+started="$dir/started"
+finished="$dir/finished"
+
+printf '%q ' "${launcher[@]}" "$file"
+printf '\n'
+
 declare -a term_order=(
     "alacritty"
     "rio"
@@ -83,30 +93,142 @@ declare -a term_order=(
     "foot"
     "terminator"
     "ptyxis"
-
 )
 
-if [ -z "$terminal" ] || ! command -v "$terminal" &>/dev/null; then
-    for entry in "${term_order[@]}"; do
-        if command -v "$entry" >/dev/null 2>&1; then
-            # gnome-console does not exit on command completion so we need to kill
-            # it manually
-            [[ "$entry" == "kgx" ]] && echo "kill -SIGQUIT \$PPID 2>/dev/null" >> "$file"
-            terminal="$entry"
-            break
-        fi
+is_known_terminal() {
+    local name
+    for name in "${term_order[@]}"; do
+        [[ "$name" == "$1" ]] && return 0
     done
+    return 1
+}
+
+launch_terminal() {
+    local entry="$1"
+    case "$entry" in
+    alacritty) alacritty -e "${launcher[@]}" "$file" ;;
+    foot) foot "${launcher[@]}" "$file" ;;
+    ghostty) ghostty -e "${launcher[@]}" "$file" ;;
+    # --wait is ignored by gnome-console; the helper relies on the markers.
+    kgx) kgx --wait -e "${launcher[@]}" "$file" ;;
+    gnome-terminal) gnome-terminal --wait -- "${launcher[@]}" "$file" ;;
+    kitty) kitty --wait-for-single-instance-window-close "${launcher[@]}" "$file" ;;
+    wezterm) wezterm start --always-new-process "${launcher[@]}" "$file" ;;
+    kwi) kwi -e "${launcher[@]}" "$file" ;;
+    underterm) underterm -e "${launcher[@]}" "$file" ;;
+    konsole) konsole --nofork -e "${launcher[@]}" "$file" ;;
+    lxterminal) lxterminal --no-remote -e "${launcher[@]}" "$file" ;;
+    rio) rio -e "${launcher[@]}" "$file" ;;
+    st) st "${launcher[@]}" "$file" ;;
+    terminator) terminator -x "${launcher[@]}" "$file" ;;
+    xfce4-terminal)
+        local command_string
+        printf -v command_string '%q ' "${launcher[@]}" "$file"
+        xfce4-terminal --disable-server --command "${command_string% }"
+        ;;
+    xterm) xterm -e "${launcher[@]}" "$file" ;;
+    ptyxis) ptyxis -- "${launcher[@]}" "$file" ;;
+    *) return 127 ;;
+    esac
+}
+
+# 1. $TERMINAL must come first (per invariants). Only honor it when it is one
+# of the terminals below, which guarantees the correct invocation syntax.
+terminal=""
+if [ -n "${TERMINAL-}" ]; then
+    preferred="${TERMINAL##*/}"
+    if is_known_terminal "$preferred" && command -v "$preferred" &>/dev/null; then
+        terminal="$preferred"
+    fi
 fi
 
-if [ -z "$terminal" ]; then
-    notify-send -t 1500 --app-name=CachyOS "No terminal installed" "Could not find a terminal emulator. Please install one."
+# Ordered candidates: $TERMINAL first, then the known terminals that are
+# installed. Launch failures fall through to the next candidate.
+declare -a candidates=()
+if [ -n "$terminal" ]; then
+    candidates+=("$terminal")
+fi
+for entry in "${term_order[@]}"; do
+    [[ "$entry" == "$terminal" ]] && continue
+    command -v "$entry" >/dev/null 2>&1 && candidates+=("$entry")
+done
+
+if [ ${#candidates[@]} -eq 0 ]; then
+    notify "No terminal installed" "Could not find a terminal emulator. Please install one."
     exit 1
 fi
 
-eval "${terminals[${terminal}]}" 2>/dev/null || {
-    if [[ "$terminal" != "kgx" ]]; then
-        rm "$file"
-        exit 2
-    fi
+{
+    printf 'echo $$ > %q\n' "$started"
+    printf '%s\n' "$command_code"
+    printf ': > %q\n' "$finished"
+    # Normalize the shell exit status: some terminals (foot, st) propagate
+    # it, and a failed command must not be mistaken for a failed launch.
+    printf '%s\n' 'exit 0'
+} >"$file" || {
+    notify "Failed to launch terminal" "Could not create the command script."
+    exit 2
 }
-rm "$file"
+
+failed=1
+for entry in "${candidates[@]}"; do
+    attempts=("$entry")
+    if [[ "$entry" == "alacritty" ]]; then
+        attempts+=("alacritty-software")
+    fi
+
+    for attempt in "${attempts[@]}"; do
+        if [[ "$attempt" == "alacritty-software" ]]; then
+            LIBGL_ALWAYS_SOFTWARE=1 alacritty -e "${launcher[@]}" "$file" 2>/dev/null
+        else
+            launch_terminal "$attempt" 2>/dev/null
+        fi
+        rc=$?
+
+        # The command finished: the status the terminal itself exited with does
+        # not matter.
+        if [[ -e "$finished" ]]; then
+            failed=0
+            break 2
+        fi
+        # 126/127 can mean an authentication dialog was canceled; retrying
+        # would prompt again, and the command may already have been run.
+        if [[ $rc -eq 126 ]] || [[ $rc -eq 127 ]]; then
+            notify "Command not started" "The terminal could not run the command (exit $rc)."
+            exit 3
+        fi
+        # Give every attempt the same startup window. A terminal can return
+        # non-zero and still hand the command off to an existing instance,
+        # so a shorter wait here could run the command twice.
+        for ((tick = 0; tick < 150; tick++)); do
+            [[ -s "$started" ]] && break
+            sleep 0.1
+        done
+        if [[ ! -s "$started" ]]; then
+            [[ $rc -ne 0 ]] && continue
+            notify "Command not started" "The terminal did not run the command."
+            exit 3
+        fi
+        # ... and then wait for it to finish, so callers can rely on this
+        # process exiting only once the command is done.
+        read -r command_pid <"$started"
+        if [[ ! $command_pid =~ ^[0-9]+$ ]]; then
+            notify "Command did not finish" "The terminal did not report the command process."
+            exit 3
+        fi
+        while [[ ! -e "$finished" ]] && [[ -d "/proc/$command_pid" ]]; do
+            sleep 0.2
+        done
+        if [[ ! -e "$finished" ]]; then
+            notify "Command did not finish" "The terminal was closed before the command finished."
+            exit 3
+        fi
+        failed=0
+        break 2
+    done
+done
+
+if ((failed)); then
+    notify "Failed to launch terminal" "Could not start a terminal emulator to run the command."
+    exit 2
+fi

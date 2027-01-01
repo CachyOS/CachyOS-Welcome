@@ -15,3 +15,4 @@ cargo build
 cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt --all -- --check
+./tests/terminal-helper_test.sh
