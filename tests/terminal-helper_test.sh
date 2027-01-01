@@ -266,13 +266,15 @@ rio_done_marker="$test_dir/guard-rio-done"
 cat >"$bin/pkexec" <<EOF
 #!/usr/bin/bash
 printf '%s\n' pkexec >>"\$LAUNCHER_LOG"
+dir="\${2%/*}"
+[[ -s "\$dir/started" ]] || exit 99
 exec "\$@"
 EOF
 cat >"$bin/rio" <<EOF
 #!/usr/bin/bash
 printf '%s\n' rio >>"\$TERMINAL_LOG"
 (
-    for _ in {1..300}; do
+    for _ in {1..1000}; do
         [[ -e $(printf '%q' "$fallback_marker") ]] && break
         $SLEEP_BIN 0.01
     done
@@ -287,7 +289,7 @@ cat >"$bin/st" <<EOF
 #!/usr/bin/bash
 printf '%s\n' st >>"\$TERMINAL_LOG"
 : > $(printf '%q' "$fallback_marker")
-for _ in {1..300}; do
+for _ in {1..1000}; do
     [[ -e $(printf '%q' "$rio_attempt_marker") ]] && break
     $SLEEP_BIN 0.01
 done
@@ -303,7 +305,7 @@ run_helper "$bin" -s "pkexec bash" "$guard_cmd" || {
     cat "$test_dir/stderr" >&2
     exit 1
 }
-for _ in {1..300}; do
+for _ in {1..1000}; do
     [[ -e "$rio_done_marker" ]] && break
     "$SLEEP_BIN" 0.01
 done
@@ -355,6 +357,36 @@ run_helper "$bin" "$(write_marker_cmd "$marker" canceled)" || rc=$?
 }
 [[ ! -e "$marker" ]]
 assert_file_contains "$terminal_log" alacritty
+assert_notified "Command not started"
+assert_notified "(exit 126)"
+assert_clean_work
+
+# A non-blocking terminal that returns 0 must still report a canceled pkexec
+# authentication from the wrapper's status file, not as an unfinished command.
+bin="$test_dir/bin-async-pkexec-cancel"
+new_bin "$bin"
+cat >"$bin/pkexec" <<EOF
+#!/usr/bin/bash
+printf '%s\n' pkexec >>"\$LAUNCHER_LOG"
+$SLEEP_BIN 0.3
+exit 126
+EOF
+cat >"$bin/alacritty" <<'EOF'
+#!/usr/bin/bash
+( exec "${@:2}" ) &
+exit 0
+EOF
+chmod 755 "$bin/pkexec" "$bin/alacritty"
+reset_test_state
+marker="$test_dir/marker-async-cancel"
+rc=0
+run_helper "$bin" -s "pkexec bash" "$(write_marker_cmd "$marker" canceled)" || rc=$?
+[[ "$rc" -eq 3 ]] || {
+    echo "expected exit 3 for async 126 failure, got $rc" >&2
+    exit 1
+}
+[[ ! -e "$marker" ]]
+assert_file_contains "$launcher_log" pkexec
 assert_notified "Command not started"
 assert_notified "(exit 126)"
 assert_clean_work
@@ -439,6 +471,39 @@ run_helper "$bin" -s "pkexec bash" "$(write_marker_cmd "$marker" launcher-ok)" |
 assert_file_contains "$marker" launcher-ok
 assert_file_contains "$terminal_log" pkexec
 assert_clean_work
+
+# Quoting must survive spaces and quotes in TMPDIR, including through
+# rootshell.sh on the escalated launcher path.
+bin="$test_dir/bin-weird-tmp"
+new_bin "$bin"
+cat >"$bin/alacritty" <<'EOF'
+#!/usr/bin/bash
+exec "${@:2}"
+EOF
+chmod 755 "$bin/alacritty"
+saved_work="$work"
+work="$test_dir/weird work 'q"
+reset_test_state
+marker="$test_dir/marker-weird-default"
+run_helper "$bin" "$(write_marker_cmd "$marker" weird-ok)" || {
+    echo "weird TMPDIR default launcher test failed" >&2
+    cat "$test_dir/stderr" >&2
+    exit 1
+}
+assert_file_contains "$marker" weird-ok
+assert_clean_work
+ln -s "$repo_dir/src/scripts/rootshell.sh" "$bin/rootshell.sh"
+reset_test_state
+marker="$test_dir/marker-weird-rootshell"
+run_helper "$bin" -s "bash rootshell.sh" \
+    "$(write_marker_cmd "$marker" rootshell-ok)" || {
+    echo "weird TMPDIR rootshell test failed" >&2
+    cat "$test_dir/stderr" >&2
+    exit 1
+}
+assert_file_contains "$marker" rootshell-ok
+assert_clean_work
+work="$saved_work"
 
 # Without any terminal, the helper exits with status 1 and cleans up.
 bin="$test_dir/bin-no-terminal"

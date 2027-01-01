@@ -70,7 +70,9 @@ trap 'rm -rf -- "$dir"' EXIT
 payload="$dir/command"
 wrapper="$dir/wrapper"
 started="$dir/started"
+running="$dir/running"
 finished="$dir/finished"
+failed_file="$dir/failed"
 
 printf '%q %q\n' bash "$wrapper"
 
@@ -163,15 +165,27 @@ fi
     # runs before the launcher, so pkexec is not invoked twice.
     printf 'mkdir -- %q 2>/dev/null || exit 0\n' "$dir/claimed"
     printf 'echo $$ > %q\n' "$started"
-    printf 'exec'
-    printf ' %q' "${launcher[@]}" "$payload"
+    printf '%q' "${launcher[0]}"
+    for arg in "${launcher[@]:1}" "$payload"; do
+        printf ' %q' "$arg"
+    done
     printf '\n'
+    # Stay as the unprivileged parent so the reported PID remains visible and
+    # the launcher's exit status can still be recorded if pkexec is canceled.
+    printf 'status=$?\n'
+    printf 'if [[ ! -e %q ]]; then\n' "$finished"
+    # shellcheck disable=SC2016 # expanded by the generated wrapper
+    printf '    printf "%%s\\n" "$status" > %q\n' "$failed_file"
+    printf 'fi\n'
+    # shellcheck disable=SC2016 # expanded by the generated wrapper
+    printf 'exit "$status"\n'
 } >"$wrapper" || {
     notify "Failed to launch terminal" "Could not create the wrapper script."
     exit 2
 }
 
 {
+    printf ': > %q\n' "$running"
     printf '%s\n' "$command_code"
     printf ': > %q\n' "$finished"
     # Normalize the shell exit status: some terminals (foot, st) propagate
@@ -182,7 +196,17 @@ fi
     exit 2
 }
 
-failed=1
+report_failure() {
+    local launcher_status="$1"
+    if [[ -e "$running" ]]; then
+        notify "Command did not finish" "The command exited before completing (status $launcher_status)."
+    else
+        notify "Command not started" "The terminal could not run the command (exit $launcher_status)."
+    fi
+    exit 3
+}
+
+all_failed=1
 for entry in "${candidates[@]}"; do
     attempts=("$entry")
     if [[ "$entry" == "alacritty" ]]; then
@@ -200,14 +224,18 @@ for entry in "${candidates[@]}"; do
         # The command finished: the status the terminal itself exited with does
         # not matter.
         if [[ -e "$finished" ]]; then
-            failed=0
+            all_failed=0
             break 2
         fi
         # 126/127 can mean an authentication dialog was canceled; retrying
         # would prompt again, and the command may already have been run.
         if [[ $rc -eq 126 ]] || [[ $rc -eq 127 ]]; then
-            notify "Command not started" "The terminal could not run the command (exit $rc)."
-            exit 3
+            if [[ -s "$failed_file" ]]; then
+                read -r launcher_status <"$failed_file" || launcher_status="$rc"
+            else
+                launcher_status="$rc"
+            fi
+            report_failure "$launcher_status"
         fi
         # Give every attempt the same startup window. A terminal can return
         # non-zero and still hand the command off to an existing instance,
@@ -228,19 +256,23 @@ for entry in "${candidates[@]}"; do
             notify "Command did not finish" "The terminal did not report the command process."
             exit 3
         fi
-        while [[ ! -e "$finished" ]] && [[ -d "/proc/$command_pid" ]]; do
+        while [[ ! -e "$finished" && ! -e "$failed_file" ]] && [[ -d "/proc/$command_pid" ]]; do
             sleep 0.2
         done
         if [[ ! -e "$finished" ]]; then
+            if [[ -e "$failed_file" ]]; then
+                read -r launcher_status <"$failed_file" || launcher_status="?"
+                report_failure "$launcher_status"
+            fi
             notify "Command did not finish" "The terminal was closed before the command finished."
             exit 3
         fi
-        failed=0
+        all_failed=0
         break 2
     done
 done
 
-if ((failed)); then
+if ((all_failed)); then
     notify "Failed to launch terminal" "Could not start a terminal emulator to run the command."
     exit 2
 fi
