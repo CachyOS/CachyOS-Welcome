@@ -40,14 +40,20 @@ done
 # OPTIND is a global variable
 shift $((OPTIND - 1))
 
-file="$(mktemp)"
-echo "$1" >"$file"
-cmd="${LAUNCHER_CMD} \"$file\""
+dir="$(mktemp -d)"
+trap 'rm -rf -- "$dir"' EXIT
+file="$dir/command"
+wrapper="$dir/wrapper"
+events="$dir/events"
+claim="$dir/claimed"
+printf '%s\n' "$1" >"$file"
+printf -v cmd 'bash %q' "$wrapper"
+printf -v quoted_cmd '%q' "$cmd"
 echo "$cmd"
 
 terminal=""
 declare -A terminals=(
-    ["alacritty"]="alacritty -e $cmd || LIBGL_ALWAYS_SOFTWARE=1 alacritty -e $cmd"
+    ["alacritty"]="alacritty -e $cmd"
     ["foot"]="foot $cmd"
     ["ghostty"]="ghostty -e $cmd"
     ["kgx"]="kgx --wait -e $cmd"
@@ -61,7 +67,7 @@ declare -A terminals=(
     ["rio"]="rio -e $cmd"
     ["st"]="st $cmd"
     ["terminator"]="terminator -x $cmd"
-    ["xfce4-terminal"]="xfce4-terminal --disable-server --command '$cmd'"
+    ["xfce4-terminal"]="xfce4-terminal --disable-server --command $quoted_cmd"
     ["xterm"]="xterm -e $cmd"
     ["ptyxis"]="ptyxis -e $cmd"
 )
@@ -89,9 +95,6 @@ declare -a term_order=(
 if [ -z "$terminal" ] || ! command -v "$terminal" &>/dev/null; then
     for entry in "${term_order[@]}"; do
         if command -v "$entry" >/dev/null 2>&1; then
-            # gnome-console does not exit on command completion so we need to kill
-            # it manually
-            [[ "$entry" == "kgx" ]] && echo "kill -SIGQUIT \$PPID 2>/dev/null" >> "$file"
             terminal="$entry"
             break
         fi
@@ -103,10 +106,36 @@ if [ -z "$terminal" ]; then
     exit 1
 fi
 
-eval "${terminals[${terminal}]}" 2>/dev/null || {
-    if [[ "$terminal" != "kgx" ]]; then
-        rm "$file"
-        exit 2
+mkfifo -- "$events"
+{
+    # A delayed terminal and the Alacritty fallback can both open a window.
+    # Claim the command before asking for authentication.
+    printf 'mkdir -- %q 2>/dev/null || exit 0\n' "$claim"
+    printf 'exec 3>%q\n' "$events"
+    printf '%s\n' 'printf "started\n" >&3 || exit 2'
+    printf '%s %q 3>&-\n' "$LAUNCHER_CMD" "$file"
+    printf '%s\n' 'status=$?' 'printf "%s\n" "$status" >&3' 'exec 3>&-'
+    if [[ "$terminal" == "kgx" ]]; then
+        # Keep the existing console close behavior after a completed command.
+        printf '%s\n' '((status == 0)) && kill -SIGQUIT "$PPID" 2>/dev/null'
     fi
-}
-rm "$file"
+    printf '%s\n' 'exit "$status"'
+} >"$wrapper"
+
+# Hold a writer open until the wrapper arrives. After that, a closed FIFO
+# without a status means the wrapper exited before reporting completion.
+exec 3<>"$events" 4<"$events"
+if ! eval "${terminals[$terminal]}" 2>/dev/null 3>&- 4<&- &&
+    [[ "$terminal" == "alacritty" && ! -d "$claim" ]]; then
+    LIBGL_ALWAYS_SOFTWARE=1 alacritty -e bash "$wrapper" 2>/dev/null 3>&- 4<&- || :
+fi
+
+# A terminal can return an error after handing the wrapper to another process.
+if ! read -r -t 15 started <&4 || [[ "$started" != "started" ]]; then
+    exit 2
+fi
+exec 3>&-
+if ! read -r status <&4 || [[ ! "$status" =~ ^[0-9]{1,3}$ ]]; then
+    exit 2
+fi
+exit "$status"
