@@ -17,6 +17,7 @@ pub struct DnsServerInfo {
 pub static G_DNS_DOH_URLS: phf::Map<&'static str, &'static str> = phf_map! {
     "AdGuard" => "https://dns.adguard-dns.com/dns-query",
     "AdGuard Family Protection" => "https://family.adguard-dns.com/dns-query",
+    "APNN" => "https://dns.apnn.fr/dns-query",
     "Cisco Umbrella(OpenDNS)" => "https://doh.opendns.com/dns-query",
     "Cloudflare" => "https://cloudflare-dns.com/dns-query",
     "Cloudflare Malware and adult content blocking" => "https://family.cloudflare-dns.com/dns-query",
@@ -42,6 +43,7 @@ pub static G_DNS_DOQ_ENDPOINTS: phf::Map<&'static str, &'static str> = phf_map! 
 pub static G_DNS_SERVERS: phf::OrderedMap<&'static str, DnsEntry> = phf_ordered_map! {
     "AdGuard" => ("94.140.14.14,94.140.15.15", "2a10:50c0::ad1:ff,2a10:50c0::ad2:ff", Some("dns.adguard-dns.com")),
     "AdGuard Family Protection" => ("94.140.14.15,94.140.15.16", "2a10:50c0::bad1:ff,2a10:50c0::bad2:ff", Some("family.adguard-dns.com")),
+    "APNN" => ("109.65.0.62", "2a0c:b641:1a0::100", Some("dns.apnn.fr")),
     "Cisco Umbrella(OpenDNS)" => ("208.67.222.222,208.67.220.220", "2620:119:35::35,2620:119:53::53", Some("dns.opendns.com")),
     "Cloudflare" => ("1.1.1.1,1.0.0.1", "2606:4700:4700::1111,2606:4700:4700::1001", Some("cloudflare-dns.com")),
     "Cloudflare Malware and adult content blocking" => ("1.1.1.3,1.0.0.3", "2606:4700:4700::1113,2606:4700:4700::1003", Some("family.cloudflare-dns.com")),
@@ -61,6 +63,7 @@ pub static G_DNS_SERVERS: phf::OrderedMap<&'static str, DnsEntry> = phf_ordered_
 pub static G_DNS_SERVER_INFO: phf::Map<&'static str, DnsServerInfo> = phf_map! {
     "AdGuard" => DnsServerInfo { region: "EU", homepage: "https://adguard-dns.io", is_filtering: false },
     "AdGuard Family Protection" => DnsServerInfo { region: "EU", homepage: "https://adguard-dns.io", is_filtering: true },
+    "APNN" => DnsServerInfo { region: "EU", homepage: "https://apnn.fr", is_filtering: true },
     "Cisco Umbrella(OpenDNS)" => DnsServerInfo { region: "US", homepage: "https://www.opendns.com", is_filtering: false },
     "Cloudflare" => DnsServerInfo { region: "US", homepage: "https://1.1.1.1", is_filtering: false },
     "Cloudflare Malware and adult content blocking" => DnsServerInfo { region: "US", homepage: "https://1.1.1.1/family", is_filtering: true },
@@ -157,6 +160,7 @@ pub enum DnsAction {
 pub enum DnsServer {
     AdGuard,
     AdGuardFamily,
+    Apnn,
     Cloudflare,
     CloudflareMalware,
     CloudflareMalwareAdult,
@@ -179,6 +183,7 @@ impl DnsServer {
         match self {
             DnsServer::AdGuard => "AdGuard",
             DnsServer::AdGuardFamily => "AdGuard Family Protection",
+            DnsServer::Apnn => "APNN",
             DnsServer::Cloudflare => "Cloudflare",
             DnsServer::CloudflareMalware => "Cloudflare Malware blocking",
             DnsServer::CloudflareMalwareAdult => "Cloudflare Malware and adult content blocking",
